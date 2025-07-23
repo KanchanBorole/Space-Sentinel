@@ -10,11 +10,18 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
+### Backend Architecture
+- **Flask Web Framework**: Python-based REST API backend serving the application
+- **PostgreSQL Database**: Persistent data storage for users, watchlists, satellite positions, and debris zones
+- **Session-Based Authentication**: Secure user authentication with password hashing
+- **RESTful API**: JSON-based API endpoints for all data operations
+
 ### Frontend Architecture
 - **Single Page Application (SPA)**: Built with vanilla JavaScript using a modular architecture
 - **No Framework Dependencies**: Pure JavaScript implementation with HTML5 and CSS3
 - **Component-Based Structure**: Each major feature is organized into separate JavaScript modules
 - **Real-time Updates**: Uses polling-based approach with 5-second intervals for satellite position updates
+- **Backend Integration**: Frontend modules communicate with Flask API for persistent data storage
 
 ### UI/UX Design
 - **Space Theme**: Dark color scheme with animated space backgrounds including stars, nebulae, and shooting stars
@@ -106,10 +113,12 @@ Preferred communication style: Simple, everyday language.
 - **Local Storage API**: User data persistence and session management
 - **Fetch API**: HTTP requests for satellite data retrieval
 
-### No Backend Dependencies
-- Pure frontend application with no server-side components
-- All data persistence handled through browser localStorage
-- External APIs accessed directly from the client
+### Database Models
+- **User Model**: Authentication, preferences, and user-specific settings
+- **WatchlistItem Model**: User satellite tracking lists with custom settings
+- **SatellitePosition Model**: Historical satellite position data for timelapse functionality
+- **Alert Model**: User notification system for proximity and debris alerts
+- **DebrisZone Model**: Space debris monitoring zones with risk assessment data
 
 ## Deployment Strategy
 

@@ -74,97 +74,189 @@ class WatchlistManager {
         }
     }
 
-    loadWatchlist() {
+    async loadWatchlistFromBackend() {
         try {
-            // Load from user preferences if authenticated
-            if (window.Auth && window.Auth.isAuthenticated()) {
-                const user = window.Auth.getCurrentUser();
-                if (user && user.preferences && user.preferences.watchlist) {
-                    this.watchlist.clear();
-                    user.preferences.watchlist.forEach(item => {
-                        this.watchlist.set(item.id, item);
-                    });
-                }
-            } else {
-                // Load from localStorage for non-authenticated users
-                const savedWatchlist = Utils.loadFromStorage('watchlist', []);
-                this.watchlist.clear();
-                savedWatchlist.forEach(item => {
-                    this.watchlist.set(item.id, item);
-                });
+            if (!window.Auth || !window.Auth.isAuthenticated()) {
+                return this.loadWatchlistLocal();
             }
+
+            const response = await fetch('/api/watchlist', {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                this.watchlist.clear();
+                
+                data.watchlist.forEach(item => {
+                    this.watchlist.set(item.satellite_id, {
+                        id: item.satellite_id,
+                        name: item.satellite_name,
+                        addedAt: new Date(item.added_at),
+                        settings: item.settings,
+                        backendId: item.id
+                    });
+                });
+
+                this.renderWatchlist();
+            } else {
+                throw new Error('Failed to load watchlist from server');
+            }
+            
+        } catch (error) {
+            console.error('Error loading watchlist from backend:', error);
+            // Fallback to local storage
+            this.loadWatchlistLocal();
+        }
+    }
+
+    loadWatchlistLocal() {
+        try {
+            const savedWatchlist = Utils.loadFromStorage('watchlist', []);
+            this.watchlist.clear();
+            savedWatchlist.forEach(item => {
+                this.watchlist.set(item.id, item);
+            });
 
             this.renderWatchlist();
             
         } catch (error) {
-            console.error('Error loading watchlist:', error);
+            console.error('Error loading local watchlist:', error);
             Utils.showNotification('Failed to load watchlist', 'error');
         }
     }
 
-    saveWatchlist() {
-        try {
-            const watchlistArray = Array.from(this.watchlist.values());
-            
-            if (window.Auth && window.Auth.isAuthenticated()) {
-                // Save to user preferences
-                window.Auth.updateUserPreferences({ watchlist: watchlistArray });
-            } else {
-                // Save to localStorage
-                Utils.saveToStorage('watchlist', watchlistArray);
-            }
-            
-        } catch (error) {
-            console.error('Error saving watchlist:', error);
+    // Legacy method for compatibility
+    loadWatchlist() {
+        if (window.Auth && window.Auth.isAuthenticated()) {
+            this.loadWatchlistFromBackend();
+        } else {
+            this.loadWatchlistLocal();
         }
     }
 
-    addSatellite(satelliteId, customData = null) {
+    saveWatchlistLocal() {
+        try {
+            const watchlistArray = Array.from(this.watchlist.values());
+            Utils.saveToStorage('watchlist', watchlistArray);
+        } catch (error) {
+            console.error('Error saving local watchlist:', error);
+        }
+    }
+
+    async addSatellite(satelliteId, customData = null) {
         if (this.watchlist.has(satelliteId)) {
             Utils.showNotification(`${satelliteId} is already in your watchlist`, 'warning');
             return false;
         }
 
-        // Get current satellite data
-        let satelliteData = null;
-        if (window.SatelliteTracker) {
-            satelliteData = window.SatelliteTracker.getSatelliteData(satelliteId);
-        }
+        try {
+            // If user is authenticated, save to backend
+            if (window.Auth && window.Auth.isAuthenticated()) {
+                const response = await fetch('/api/watchlist', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        satellite_id: satelliteId,
+                        satellite_name: satelliteId
+                    })
+                });
 
-        const watchlistItem = {
-            id: satelliteId,
-            name: satelliteId,
-            addedAt: Date.now(),
-            lastUpdate: satelliteData ? satelliteData.timestamp : Date.now(),
-            isVisible: this.calculateVisibility(satelliteData),
-            data: satelliteData || customData || this.getDefaultSatelliteData(satelliteId),
-            settings: {
-                alerts: true,
-                tracking: true,
-                showOrbit: true
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to add to watchlist');
+                }
+
+                const result = await response.json();
+                
+                // Add to local watchlist
+                const watchlistItem = {
+                    id: satelliteId,
+                    name: satelliteId,
+                    addedAt: Date.now(),
+                    lastUpdate: Date.now(),
+                    isVisible: false,
+                    data: customData || this.getDefaultSatelliteData(satelliteId),
+                    settings: {
+                        alerts: true,
+                        tracking: true,
+                        showOrbit: true
+                    },
+                    backendId: result.id
+                };
+
+                this.watchlist.set(satelliteId, watchlistItem);
+                
+            } else {
+                // Save locally for non-authenticated users
+                const watchlistItem = {
+                    id: satelliteId,
+                    name: satelliteId,
+                    addedAt: Date.now(),
+                    lastUpdate: Date.now(),
+                    isVisible: false,
+                    data: customData || this.getDefaultSatelliteData(satelliteId),
+                    settings: {
+                        alerts: true,
+                        tracking: true,
+                        showOrbit: true
+                    }
+                };
+
+                this.watchlist.set(satelliteId, watchlistItem);
+                this.saveWatchlistLocal();
             }
-        };
 
-        this.watchlist.set(satelliteId, watchlistItem);
-        this.saveWatchlist();
-        this.renderWatchlist();
+            this.renderWatchlist();
+            Utils.showNotification(`${satelliteId} added to watchlist`, 'success');
+            return true;
 
-        Utils.showNotification(`${satelliteId} added to watchlist`, 'success');
-        return true;
+        } catch (error) {
+            console.error('Error adding satellite to watchlist:', error);
+            Utils.showNotification(error.message, 'error');
+            return false;
+        }
     }
 
-    removeSatellite(satelliteId) {
-        if (!this.watchlist.has(satelliteId)) {
+    async removeSatellite(satelliteId) {
+        const item = this.watchlist.get(satelliteId);
+        if (!item) {
             return false;
         }
 
-        this.watchlist.delete(satelliteId);
-        this.timelapseData.delete(satelliteId);
-        this.saveWatchlist();
-        this.renderWatchlist();
+        try {
+            // If user is authenticated and item has backend ID, remove from backend
+            if (window.Auth && window.Auth.isAuthenticated() && item.backendId) {
+                const response = await fetch(`/api/watchlist/${item.backendId}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
 
-        Utils.showNotification(`${satelliteId} removed from watchlist`, 'info');
-        return true;
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to remove from watchlist');
+                }
+            } else if (!window.Auth || !window.Auth.isAuthenticated()) {
+                // Update local storage for non-authenticated users
+                this.saveWatchlistLocal();
+            }
+
+            this.watchlist.delete(satelliteId);
+            this.timelapseData.delete(satelliteId);
+            this.renderWatchlist();
+
+            Utils.showNotification(`${satelliteId} removed from watchlist`, 'info');
+            return true;
+
+        } catch (error) {
+            console.error('Error removing satellite from watchlist:', error);
+            Utils.showNotification(error.message, 'error');
+            return false;
+        }
     }
 
     updateWatchlistItem(satelliteId, newData) {

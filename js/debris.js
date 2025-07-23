@@ -20,7 +20,7 @@ class DebrisManager {
 
     init() {
         this.setupEventListeners();
-        this.generateDebrisData();
+        this.loadDebrisZones();
         this.startMonitoring();
     }
 
@@ -43,11 +43,51 @@ class DebrisManager {
         });
     }
 
+    async loadDebrisZones() {
+        try {
+            const response = await fetch('/api/debris/zones', {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                this.debrisZones.clear();
+                
+                data.zones.forEach(zone => {
+                    this.debrisZones.set(zone.id, {
+                        id: zone.id,
+                        name: zone.name,
+                        latitude: zone.latitude,
+                        longitude: zone.longitude,
+                        radius: zone.radius,
+                        risk: zone.risk_level,
+                        objectCount: zone.object_count,
+                        lastUpdate: Math.floor(new Date(zone.last_updated).getTime() / 1000),
+                        description: zone.description
+                    });
+                });
+
+                this.updateDebrisStats();
+                this.renderDebrisZones();
+                this.updateMapDebrisZones();
+                
+            } else {
+                console.warn('Failed to load debris zones from API, using fallback data');
+                this.generateDebrisData();
+            }
+            
+        } catch (error) {
+            console.error('Error loading debris zones:', error);
+            this.generateDebrisData();
+        }
+    }
+
     loadUserPreferences() {
         if (window.Auth && window.Auth.isAuthenticated()) {
             const user = window.Auth.getCurrentUser();
             if (user && user.preferences) {
-                this.isMonitoring = user.preferences.debrisAlertsEnabled !== false;
+                this.isMonitoring = user.preferences.debris_alerts_enabled !== false;
             }
         }
     }

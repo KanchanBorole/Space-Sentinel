@@ -1,10 +1,10 @@
-// Authentication system using localStorage
+// Authentication system using Flask backend API
 
 class AuthSystem {
     constructor() {
         this.currentUser = null;
-        this.users = this.loadUsers();
         this.isLoginMode = true;
+        this.apiBaseUrl = '/api';
         this.init();
     }
 
@@ -53,11 +53,21 @@ class AuthSystem {
         });
     }
 
-    checkAuthStatus() {
-        const savedUser = Utils.loadFromStorage('currentUser');
-        if (savedUser) {
-            this.currentUser = savedUser;
-            this.updateUI();
+    async checkAuthStatus() {
+        try {
+            const response = await fetch(`${this.apiBaseUrl}/auth/user`, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                this.currentUser = data.user;
+                this.updateUI();
+                this.initializeUserFeatures();
+            }
+        } catch (error) {
+            console.log('No active session found');
         }
     }
 
@@ -131,26 +141,22 @@ class AuthSystem {
                 throw new Error('Please fill in all fields');
             }
 
-            const user = this.users.find(u => u.username === username);
-            
-            if (!user) {
-                throw new Error('User not found');
+            const response = await fetch(`${this.apiBaseUrl}/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Login failed');
             }
 
-            // Simulate password checking (in real app, use proper hashing)
-            if (user.password !== this.hashPassword(password)) {
-                throw new Error('Invalid password');
-            }
-
-            // Update last login
-            user.lastLogin = Date.now();
-            this.saveUsers();
-
-            this.currentUser = { ...user };
-            delete this.currentUser.password; // Don't store password in current session
-
-            Utils.saveToStorage('currentUser', this.currentUser);
-            
+            this.currentUser = data.user;
             this.updateUI();
             this.closeModal();
             
@@ -178,42 +184,22 @@ class AuthSystem {
                 throw new Error('Password must be at least 6 characters long');
             }
 
-            // Check if user already exists
-            if (this.users.find(u => u.username === username)) {
-                throw new Error('Username already exists');
+            const response = await fetch(`${this.apiBaseUrl}/auth/register`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ username, email, password })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Registration failed');
             }
 
-            if (this.users.find(u => u.email === email)) {
-                throw new Error('Email already registered');
-            }
-
-            // Create new user
-            const newUser = {
-                id: Utils.generateId(),
-                username,
-                email,
-                password: this.hashPassword(password),
-                createdAt: Date.now(),
-                lastLogin: Date.now(),
-                preferences: {
-                    alertsEnabled: false,
-                    location: null,
-                    watchlist: [],
-                    debrisAlertsEnabled: true,
-                    soundEnabled: true,
-                    autoCenter: true
-                }
-            };
-
-            this.users.push(newUser);
-            this.saveUsers();
-
-            // Auto login after signup
-            this.currentUser = { ...newUser };
-            delete this.currentUser.password;
-
-            Utils.saveToStorage('currentUser', this.currentUser);
-            
+            this.currentUser = data.user;
             this.updateUI();
             this.closeModal();
             
@@ -227,17 +213,30 @@ class AuthSystem {
         }
     }
 
-    logout() {
-        if (this.currentUser) {
-            Utils.showNotification(`Goodbye, ${this.currentUser.username}!`, 'info');
-        }
+    async logout() {
+        try {
+            if (this.currentUser) {
+                Utils.showNotification(`Goodbye, ${this.currentUser.username}!`, 'info');
+            }
 
-        this.currentUser = null;
-        Utils.removeFromStorage('currentUser');
-        this.updateUI();
-        
-        // Clean up user-specific features
-        this.cleanupUserFeatures();
+            await fetch(`${this.apiBaseUrl}/auth/logout`, {
+                method: 'POST',
+                credentials: 'same-origin'
+            });
+
+            this.currentUser = null;
+            this.updateUI();
+            
+            // Clean up user-specific features
+            this.cleanupUserFeatures();
+
+        } catch (error) {
+            console.error('Logout error:', error);
+            // Still clear local state even if server request fails
+            this.currentUser = null;
+            this.updateUI();
+            this.cleanupUserFeatures();
+        }
     }
 
     updateUI() {
@@ -262,7 +261,7 @@ class AuthSystem {
         }
     }
 
-    initializeUserFeatures() {
+    async initializeUserFeatures() {
         if (!this.currentUser) return;
 
         // Load user preferences
@@ -276,18 +275,18 @@ class AuthSystem {
             }));
         }
 
-        // Load watchlist
-        if (preferences.watchlist && window.WatchlistManager) {
-            window.WatchlistManager.loadWatchlist(preferences.watchlist);
+        // Load watchlist from backend
+        if (window.WatchlistManager) {
+            await window.WatchlistManager.loadWatchlistFromBackend();
         }
 
         // Apply alert preferences
-        if (preferences.alertsEnabled && window.AlertSystem) {
+        if (preferences.alerts_enabled && window.AlertSystem) {
             window.AlertSystem.enableAlerts();
         }
 
         // Apply other preferences
-        if (preferences.autoCenter && window.MapManager) {
+        if (preferences.auto_center && window.MapManager) {
             window.MapManager.setAutoCenter(true);
         }
     }
@@ -303,23 +302,19 @@ class AuthSystem {
         }
     }
 
-    // Simple password hashing (use proper hashing in production)
-    hashPassword(password) {
-        let hash = 0;
-        for (let i = 0; i < password.length; i++) {
-            const char = password.charCodeAt(i);
-            hash = ((hash << 5) - hash) + char;
-            hash = hash & hash; // Convert to 32-bit integer
+    // API helper methods
+    async makeApiCall(endpoint, options = {}) {
+        const response = await fetch(`${this.apiBaseUrl}${endpoint}`, {
+            credentials: 'same-origin',
+            ...options
+        });
+        
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || 'API request failed');
         }
-        return hash.toString();
-    }
-
-    loadUsers() {
-        return Utils.loadFromStorage('users', []);
-    }
-
-    saveUsers() {
-        Utils.saveToStorage('users', this.users);
+        
+        return response.json();
     }
 
     // Public methods for other modules
@@ -331,26 +326,24 @@ class AuthSystem {
         return this.currentUser;
     }
 
-    updateUserPreferences(preferences) {
+    async updateUserPreferences(preferences) {
         if (!this.currentUser) return false;
 
-        // Update current user preferences
-        this.currentUser.preferences = {
-            ...this.currentUser.preferences,
-            ...preferences
-        };
+        try {
+            // Update current user preferences locally
+            this.currentUser.preferences = {
+                ...this.currentUser.preferences,
+                ...preferences
+            };
 
-        // Update in users array
-        const userIndex = this.users.findIndex(u => u.id === this.currentUser.id);
-        if (userIndex !== -1) {
-            this.users[userIndex].preferences = this.currentUser.preferences;
-            this.saveUsers();
+            // TODO: Add API endpoint for updating user preferences
+            // For now, just update locally
+            return true;
+
+        } catch (error) {
+            console.error('Failed to update user preferences:', error);
+            return false;
         }
-
-        // Update current session
-        Utils.saveToStorage('currentUser', this.currentUser);
-        
-        return true;
     }
 
     getUserPreference(key, defaultValue = null) {
