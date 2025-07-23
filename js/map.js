@@ -29,15 +29,14 @@ class MapManager {
                 worldCopyJump: true
             });
 
-            // Add dark theme tile layer
-            L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-                subdomains: 'abcd',
+            // Add light theme tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
                 maxZoom: 19
             }).addTo(this.map);
 
-            // Custom map styling for space theme
-            this.applySpaceTheme();
+            // Apply light theme styling
+            this.applyLightTheme();
             
             Utils.showNotification('Map initialized successfully', 'success', 2000);
 
@@ -47,12 +46,13 @@ class MapManager {
         }
     }
 
-    applySpaceTheme() {
-        // Add custom CSS for space-themed map
+    applyLightTheme() {
+        // Apply light theme styling to map
         const mapElement = document.getElementById('map');
         if (mapElement) {
-            mapElement.style.filter = 'hue-rotate(200deg) brightness(0.8) contrast(1.2)';
+            mapElement.style.filter = 'none'; // Remove any dark filters
             mapElement.style.borderRadius = 'var(--radius-md)';
+            mapElement.style.border = '2px solid rgba(255, 255, 255, 0.1)';
         }
     }
 
@@ -162,11 +162,11 @@ class MapManager {
             zIndexOffset: 1000 
         });
 
-        // Add custom styling
+        // Add custom styling for light theme
         const markerElement = marker.getElement();
         if (markerElement) {
             markerElement.style.cssText = `
-                filter: drop-shadow(0 0 10px var(--cosmic-cyan));
+                filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
                 animation: pulse 2s ease-in-out infinite;
             `;
         }
@@ -232,9 +232,9 @@ class MapManager {
     createTrailEffect(startPos, endPos) {
         if (!this.map) return;
 
-        // Create a fading trail line
+        // Create a fading trail line (light theme colors)
         const trail = L.polyline([startPos, endPos], {
-            color: '#00d4ff',
+            color: '#0066cc',
             weight: 2,
             opacity: 0.8,
             className: 'satellite-trail'
@@ -248,11 +248,11 @@ class MapManager {
 
     updateOrbitPath(satelliteId, oldPosition, newPosition) {
         if (!this.orbitPaths.has(satelliteId)) {
-            // Create new orbit path
+            // Create new orbit path (light theme colors)
             const orbitPath = L.polyline([], {
-                color: satelliteId === 'ISS' ? '#00d4ff' : '#00ff88',
+                color: satelliteId === 'ISS' ? '#e94560' : '#0066cc',
                 weight: 2,
-                opacity: 0.6,
+                opacity: 0.7,
                 dashArray: '5, 10',
                 className: 'orbit-path'
             }).addTo(this.map);
@@ -320,8 +320,8 @@ class MapManager {
             
             this.accuracyCircle = L.circle(position, {
                 radius: location.accuracy,
-                color: '#00ff88',
-                fillColor: '#00ff88',
+                color: '#28a745',
+                fillColor: '#28a745',
                 fillOpacity: 0.1,
                 weight: 1
             }).addTo(this.map);
