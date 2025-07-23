@@ -1,0 +1,376 @@
+/* Keyframe Animations */
+
+/* Satellite Orbit Animation */
+@keyframes satelliteOrbit {
+    0% { transform: rotate(0deg) translateX(10px) rotate(0deg); }
+    100% { transform: rotate(360deg) translateX(10px) rotate(-360deg); }
+}
+
+/* Fade In Up Animation */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Pulse Animation */
+@keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Glow Animation */
+@keyframes glow {
+    0% { box-shadow: 0 0 10px var(--cosmic-cyan); }
+    50% { box-shadow: 0 0 20px var(--cosmic-cyan), 0 0 30px var(--cosmic-cyan); }
+    100% { box-shadow: 0 0 10px var(--cosmic-cyan); }
+}
+
+/* Twinkle Animation for Stars */
+@keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Floating Animation */
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+/* Rotate Animation */
+@keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Shooting Star Animation */
+@keyframes shootingStar {
+    0% {
+        transform: translateX(-100px) translateY(-100px);
+        opacity: 0;
+    }
+    5% {
+        opacity: 1;
+    }
+    95% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(100vw) translateY(100vh);
+        opacity: 0;
+    }
+}
+
+/* Nebula Movement */
+@keyframes nebulaDrift {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(30px, -20px) rotate(120deg); }
+    66% { transform: translate(-20px, 30px) rotate(240deg); }
+    100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+/* Data Stream Animation */
+@keyframes dataStream {
+    0% { transform: translateX(-100%); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* Orbit Trail Animation */
+@keyframes orbitTrail {
+    0% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -100; }
+}
+
+/* Loading Spinner */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Background Elements */
+
+/* Animated Starfield */
+.stars {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+        radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+        radial-gradient(1px 1px at 130px 80px, rgba(255,255,255,0.6), transparent),
+        radial-gradient(2px 2px at 160px 30px, #ddd, transparent);
+    background-repeat: repeat;
+    background-size: 200px 100px;
+    animation: twinkle 4s ease-in-out infinite alternate;
+}
+
+.stars::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        radial-gradient(1px 1px at 50px 60px, rgba(0, 212, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 120px 20px, rgba(0, 255, 136, 0.6), transparent),
+        radial-gradient(2px 2px at 180px 90px, rgba(233, 69, 96, 0.4), transparent);
+    background-repeat: repeat;
+    background-size: 250px 150px;
+    animation: twinkle 6s ease-in-out infinite alternate-reverse;
+}
+
+/* Nebula Effects */
+.nebula {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.1;
+    animation: nebulaDrift 20s ease-in-out infinite;
+}
+
+.nebula-1 {
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, var(--nebula-pink), transparent);
+    top: 20%;
+    left: 10%;
+    animation-duration: 25s;
+}
+
+.nebula-2 {
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, var(--cosmic-cyan), transparent);
+    bottom: 20%;
+    right: 15%;
+    animation-duration: 30s;
+    animation-direction: reverse;
+}
+
+/* Shooting Stars */
+.shooting-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: linear-gradient(45deg, var(--star-white), transparent);
+    box-shadow: 0 0 10px var(--star-white);
+    animation: shootingStar 3s linear infinite;
+}
+
+.shooting-star::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50px;
+    height: 1px;
+    background: linear-gradient(45deg, var(--star-white), transparent);
+    transform: rotate(45deg);
+    transform-origin: 0 0;
+}
+
+.shooting-star-2 {
+    animation-delay: 2s;
+    animation-duration: 4s;
+    top: 30%;
+    left: -10%;
+}
+
+.shooting-star-3 {
+    animation-delay: 5s;
+    animation-duration: 2.5s;
+    top: 60%;
+    left: -10%;
+}
+
+/* Interactive Animations */
+
+/* Satellite Marker Animation */
+.satellite-marker {
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.satellite-marker:hover {
+    animation: glow 1s ease-in-out infinite;
+}
+
+/* Orbit Path Animation */
+.orbit-path {
+    stroke-dasharray: 5, 5;
+    animation: orbitTrail 3s linear infinite;
+}
+
+/* Alert Animation */
+.alert-active {
+    animation: pulse 1s ease-in-out infinite;
+    background: rgba(233, 69, 96, 0.2) !important;
+    border-color: var(--nebula-pink) !important;
+}
+
+/* Loading States */
+.loading-spinner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 10, 15, 0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    backdrop-filter: blur(10px);
+}
+
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 3px solid var(--glass-border);
+    border-top: 3px solid var(--cosmic-cyan);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: var(--spacing-md);
+}
+
+.loading-spinner span {
+    color: var(--cosmic-cyan);
+    font-size: 1.1rem;
+}
+
+/* Data Visualization Animations */
+.chart-animate {
+    animation: fadeInUp 0.8s ease-out;
+}
+
+/* Hover Effects */
+.glass-panel:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px var(--glass-shadow);
+    transition: all 0.3s ease;
+}
+
+/* Status Value Updates */
+.status-value.updating {
+    animation: pulse 0.5s ease-in-out;
+    color: var(--cosmic-cyan);
+}
+
+/* Satellite Trail Effect */
+@keyframes satelliteTrail {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.5); }
+}
+
+.satellite-trail {
+    animation: satelliteTrail 2s ease-out forwards;
+}
+
+/* Alert Notification Animation */
+@keyframes alertSlideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.alert-notification {
+    animation: alertSlideIn 0.5s ease-out;
+}
+
+/* Debris Zone Animation */
+@keyframes debrisWarning {
+    0%, 100% { 
+        background: rgba(255, 107, 53, 0.1);
+        border-color: var(--warning-orange);
+    }
+    50% { 
+        background: rgba(255, 107, 53, 0.3);
+        border-color: var(--danger-red);
+    }
+}
+
+.debris-zone-active {
+    animation: debrisWarning 2s ease-in-out infinite;
+}
+
+/* Time-lapse Playback */
+@keyframes timelapseMarker {
+    0% { transform: scale(0.8); opacity: 0.6; }
+    50% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(0.8); opacity: 0.6; }
+}
+
+.timelapse-active .satellite-marker {
+    animation: timelapseMarker 0.5s ease-in-out infinite;
+}
+
+/* Connection Status Indicators */
+@keyframes connectionPulse {
+    0% { background: var(--warning-orange); }
+    50% { background: var(--orbital-green); }
+    100% { background: var(--warning-orange); }
+}
+
+.connection-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: var(--spacing-xs);
+}
+
+.connection-indicator.connecting {
+    animation: connectionPulse 1s ease-in-out infinite;
+}
+
+.connection-indicator.connected {
+    background: var(--orbital-green);
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.connection-indicator.disconnected {
+    background: var(--danger-red);
+}
+
+/* Responsive Animation Adjustments */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    
+    .shooting-star {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .nebula {
+        display: none;
+    }
+    
+    .shooting-star {
+        animation-duration: 2s;
+    }
+    
+    .stars {
+        background-size: 150px 75px;
+    }
+}

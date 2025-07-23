@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Satellite Tracker - Real-time ISS & Satellite Dashboard</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/animations.css">
+    <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="space-background">
+        <div class="stars"></div>
+        <div class="nebula nebula-1"></div>
+        <div class="nebula nebula-2"></div>
+        <div class="shooting-star"></div>
+        <div class="shooting-star shooting-star-2"></div>
+        <div class="shooting-star shooting-star-3"></div>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="nav-header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-satellite"></i>
+                <span>SatTracker</span>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-section="dashboard">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </button>
+                <button class="nav-btn" data-section="watchlist">
+                    <i class="fas fa-eye"></i> Watchlist
+                </button>
+                <button class="nav-btn" data-section="debris">
+                    <i class="fas fa-exclamation-triangle"></i> Debris
+                </button>
+                <button class="nav-btn" data-section="comparison">
+                    <i class="fas fa-chart-line"></i> Compare
+                </button>
+            </nav>
+            <div class="user-controls">
+                <span id="userWelcome" class="user-welcome hidden"></span>
+                <button id="loginBtn" class="login-btn">
+                    <i class="fas fa-user"></i> Login
+                </button>
+                <button id="logoutBtn" class="logout-btn hidden">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section active">
+            <div class="dashboard-grid">
+                <!-- Status Panel -->
+                <div class="status-panel glass-panel">
+                    <h3><i class="fas fa-satellite-dish"></i> Live Status</h3>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <span class="status-label">ISS Status</span>
+                            <span id="issStatus" class="status-value">Connecting...</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Altitude</span>
+                            <span id="issAltitude" class="status-value">--- km</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Speed</span>
+                            <span id="issSpeed" class="status-value">--- km/h</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Next Pass</span>
+                            <span id="nextPass" class="status-value">Calculating...</span>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <button id="enableAlerts" class="control-btn">
+                            <i class="fas fa-bell"></i> Enable Alerts
+                        </button>
+                        <button id="getCurrentLocation" class="control-btn">
+                            <i class="fas fa-crosshairs"></i> My Location
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="map-container glass-panel">
+                    <div class="map-header">
+                        <h3><i class="fas fa-globe"></i> Real-time Tracking</h3>
+                        <div class="map-controls">
+                            <button id="toggleOrbits" class="map-control-btn">
+                                <i class="fas fa-route"></i> Orbits
+                            </button>
+                            <button id="toggleDebris" class="map-control-btn">
+                                <i class="fas fa-skull-crossbones"></i> Debris
+                            </button>
+                            <button id="autoCenter" class="map-control-btn">
+                                <i class="fas fa-crosshairs"></i> Center ISS
+                            </button>
+                        </div>
+                    </div>
+                    <div id="map" class="map"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Watchlist Section -->
+        <section id="watchlist" class="content-section">
+            <div class="watchlist-container">
+                <div class="section-header">
+                    <h2><i class="fas fa-eye"></i> Satellite Watchlist</h2>
+                    <button id="addToWatchlist" class="primary-btn">
+                        <i class="fas fa-plus"></i> Add Satellite
+                    </button>
+                </div>
+                <div id="watchlistGrid" class="watchlist-grid">
+                    <!-- Watchlist items will be populated here -->
+                </div>
+                <div class="timelapse-controls glass-panel">
+                    <h3><i class="fas fa-history"></i> Time-lapse Playback</h3>
+                    <div class="playback-controls">
+                        <button id="playTimelapse" class="control-btn">
+                            <i class="fas fa-play"></i> Play
+                        </button>
+                        <button id="pauseTimelapse" class="control-btn">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <button id="resetTimelapse" class="control-btn">
+                            <i class="fas fa-stop"></i> Reset
+                        </button>
+                        <div class="speed-control">
+                            <label>Speed: <span id="speedDisplay">1x</span></label>
+                            <input type="range" id="playbackSpeed" min="0.5" max="5" step="0.5" value="1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Debris Section -->
+        <section id="debris" class="content-section">
+            <div class="debris-container">
+                <div class="section-header">
+                    <h2><i class="fas fa-exclamation-triangle"></i> Space Debris Monitoring</h2>
+                </div>
+                <div class="debris-grid">
+                    <div class="debris-panel glass-panel">
+                        <h3>Active Debris Zones</h3>
+                        <div id="debrisZonesList" class="debris-zones">
+                            <!-- Debris zones will be populated here -->
+                        </div>
+                    </div>
+                    <div class="debris-info glass-panel">
+                        <h3>Debris Statistics</h3>
+                        <div class="debris-stats">
+                            <div class="stat-item">
+                                <span class="stat-value" id="totalDebris">---</span>
+                                <span class="stat-label">Total Objects</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="highRiskZones">---</span>
+                                <span class="stat-label">High Risk Zones</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="recentCollisions">---</span>
+                                <span class="stat-label">Recent Events</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Comparison Section -->
+        <section id="comparison" class="content-section">
+            <div class="comparison-container">
+                <div class="section-header">
+                    <h2><i class="fas fa-chart-line"></i> Orbit Comparison</h2>
+                </div>
+                <div class="comparison-grid">
+                    <div id="comparisonChart" class="comparison-chart glass-panel">
+                        <h3>Orbital Parameters</h3>
+                        <canvas id="orbitChart"></canvas>
+                    </div>
+                    <div class="satellite-selector glass-panel">
+                        <h3>Select Satellites</h3>
+                        <div id="satelliteList" class="satellite-list">
+                            <!-- Satellite selection will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2 id="modalTitle">Login</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="authForm">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" required>
+                    </div>
+                    <div class="form-group" id="emailGroup" style="display: none;">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="primary-btn">Login</button>
+                        <button type="button" id="switchMode" class="secondary-btn">Sign Up Instead</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div id="alertModal" class="modal">
+        <div class="modal-content glass-panel alert-modal">
+            <div class="modal-header">
+                <h2><i class="fas fa-satellite"></i> Satellite Alert</h2>
+                <button class="close-btn" onclick="closeAlertModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="alertContent" class="alert-content">
+                    <!-- Alert content will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner">
+        <div class="spinner"></div>
+        <span>Connecting to satellites...</span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/satellite.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/alerts.js"></script>
+    <script src="js/watchlist.js"></script>
+    <script src="js/debris.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
