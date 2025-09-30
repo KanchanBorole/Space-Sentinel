@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SatTracker - Real-time Satellite Tracking Dashboard
 
 A web-based real-time satellite tracking application that visualizes the International Space Station (ISS) and other satellites on an interactive map. Features include user authentication, watchlist management, space debris monitoring, and satellite comparison tools.
@@ -242,3 +243,6 @@ If you encounter any issues or have questions:
 ---
 
 **Note**: This application requires an active internet connection for satellite data and map tiles. The ISS position data is fetched from the Open Notify API, which provides real-time satellite tracking information.
+=======
+# Space-Sentinel
+>>>>>>> 07234da2d52a983797a7ad07aa3dfda2ef5c1ada
