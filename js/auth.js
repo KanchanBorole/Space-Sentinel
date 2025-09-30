@@ -4,7 +4,7 @@ class AuthSystem {
     constructor() {
         this.currentUser = null;
         this.isLoginMode = true;
-        this.apiBaseUrl = '/api';
+        this.apiBaseUrl = 'https://127.0.0.1:5500/api';
         this.init();
     }
 
